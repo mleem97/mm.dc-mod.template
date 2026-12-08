@@ -56,9 +56,10 @@ This is useful for containers or offline work but does not make the assemblies r
 
 The default CI workflow does not require game binaries. It restores packages and validates the template.
 
-For full builds, provide a private ZIP containing the generated interop folder and configure:
+The optional full build runs only on a push or manual run on the default branch. For that build, provide a private ZIP containing the generated interop folder and configure:
 
-- repository variable `CI_INTEROP_ARCHIVE_URL`
-- optional secret `CI_INTEROP_TOKEN`
+- repository variable `CI_INTEROP_ARCHIVE_URL`: HTTPS URL for the private ZIP
+- repository variable `CI_INTEROP_ARCHIVE_SHA256`: 64 hexadecimal characters for the SHA-256 of the exact ZIP, required whenever the URL is configured
+- optional secret `CI_INTEROP_TOKEN`: download credential if the archive requires one
 
-The archive must extract DLLs into `.deps/interop`. Keep the archive private and review the game's redistribution terms.
+The archive must extract DLLs into `.deps/interop`. Keep the archive private and review the game's redistribution terms. When you regenerate the ZIP, record its digest, exact game build ID, Unity version and MelonLoader/interop generator version in a private manifest. Update the URL and digest together when you switch archives. The checksum verifies the bytes, not compatibility with a game update; compile against the regenerated assemblies and smoke-test the mod on that game build separately.
