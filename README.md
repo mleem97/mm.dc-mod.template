@@ -92,3 +92,16 @@ An optional full-build job can be enabled with repository variables/secrets desc
 ## License
 
 Apache License 2.0. See [`LICENSE`](LICENSE).
+
+### Optional private interop CI
+
+Pull requests run public template validation without fetching the private
+interop bundle. The optional full build runs on the repository's default
+branch for push or manual dispatch only. Configure an HTTPS URL in
+`CI_INTEROP_ARCHIVE_URL` and the SHA-256 of the exact approved ZIP in
+`CI_INTEROP_ARCHIVE_SHA256` (both Actions variables). Keep an optional
+download credential in the `CI_INTEROP_TOKEN` Actions secret.
+Update the URL and checksum together when replacing the archive. A missing
+or incorrect digest fails the full build before extraction. No archive or
+game references are uploaded. Run `bash scripts/test-ci-interop.sh` for the
+local synthetic checks.

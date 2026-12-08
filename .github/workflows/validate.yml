@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v7
         with:
@@ -21,6 +23,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
+
+      - name: Verify the archive gate with synthetic files
+        run: bash scripts/test-ci-interop.sh
 
       - name: Validate Python tools
         run: python -m compileall -q scripts
@@ -43,23 +48,22 @@ jobs:
           grep -q "com.ci.gregmodsmoketest" src/gregMod.SmokeTest/BuildInfo.cs
 
   full-build:
-    if: ${{ vars.CI_INTEROP_ARCHIVE_URL != '' }}
+    if: >-
+      ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+          vars.CI_INTEROP_ARCHIVE_URL != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
-      - name: Download private interop archive
+      - name: Verify and extract private interop archive
         env:
-          URL: ${{ vars.CI_INTEROP_ARCHIVE_URL }}
-          TOKEN: ${{ secrets.CI_INTEROP_TOKEN }}
-        run: |
-          mkdir -p .deps/interop
-          if [ -n "$TOKEN" ]; then
-            curl --fail --location --header "Authorization: Bearer $TOKEN" "$URL" -o /tmp/interop.zip
-          else
-            curl --fail --location "$URL" -o /tmp/interop.zip
-          fi
-          unzip -q /tmp/interop.zip -d .deps/interop
+          CI_INTEROP_ARCHIVE_URL: ${{ vars.CI_INTEROP_ARCHIVE_URL }}
+          CI_INTEROP_ARCHIVE_SHA256: ${{ vars.CI_INTEROP_ARCHIVE_SHA256 }}
+          CI_INTEROP_TOKEN: ${{ secrets.CI_INTEROP_TOKEN }}
+        run: bash scripts/fetch-ci-interop.sh
       - run: dotnet build gregMod.TemplateMod.sln --configuration Release
